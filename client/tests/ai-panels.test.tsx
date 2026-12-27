@@ -78,6 +78,25 @@ describe('chat panel', () => {
   });
 });
 
+describe('user-controlled text never runs as HTML (XSS)', () => {
+  const payloads = ['<script>alert(1)</script>', '<img src=x onerror=alert(2)>', '<svg onload=alert(3)>', '"><a href="javascript:alert(4)">x</a>'];
+  const unsafe = (html: string) => /<script|<img[^>]*onerror|<svg[^>]*onload|href="javascript:/i.test(html);
+  it.each(payloads)('chat: as a message and as a fan name: %s', (p) => {
+    useMatch.setState({ connection: 'live', chat: [msg('x', p, p)] });
+    const html = render(<ChatPanel matchId="m1" />);
+    expect(unsafe(html)).toBe(false);
+    // Shown to the reader, as escaped text.
+    expect(html).toContain(p.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'));
+  });
+  it.each(payloads)('commentary line and player names: %s', (p) => {
+    useMatch.setState({ balls: [ball(1, { striker: { id: 's', name: p }, bowler: { id: 'b', name: p } } as never)], revealed: 1, lines: { 1: { seq: 1, text: p, source: 'ai' } } });
+    expect(unsafe(render(<Commentary />))).toBe(false);
+  });
+  it.each(payloads)('Ask Match question and answer: %s', (p) => {
+    expect(unsafe(render(<AskEntry entry={{ id: 1, question: p, answer: p }} busy={false} onRetry={() => {}} />))).toBe(false);
+  });
+});
+
 describe('chat feedback comes from the server', () => {
   const reply = (status: number, body: unknown, headers: Record<string, string> = {}) => vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } })));
   it.each([

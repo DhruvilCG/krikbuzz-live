@@ -29,6 +29,8 @@ export function createApp() {
   app.use(compression());
   app.use(pinoHttp({ logger, autoLogging: { ignore: (r) => r.url === '/api/health' }, customLogLevel: (_q, r, e) => (r.statusCode === 503 ? 'debug' : e || r.statusCode >= 500 ? 'error' : 'debug') }));
   app.use(express.json({ limit: '32kb' }));
+  // A control character in the URL (such as %00) is never a valid id: refused before it reaches the database.
+  app.use((req, res, next) => (/%(?:0[0-9a-f]|1[0-9a-f]|7f)/i.test(req.originalUrl) ? void res.status(400).json({ error: { code: 'BAD_REQUEST', message: 'Malformed URL.' } }) : next()));
   app.use('/api', rateLimit('api', 3000, 60_000), api);
   app.use('/api', notFoundHandler);
 

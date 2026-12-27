@@ -4,7 +4,7 @@ import { isDemoAccount, type Role } from '@krikbuzz/shared';
 import { env } from '../../config/env';
 import { AppError, badRequest, conflict, tooMany, unauthorized } from '../../utils/errors';
 import { isUniqueViolation, prisma } from '../../utils/prisma';
-import { hit } from '../rateLimiter';
+import { hit, isLimited } from '../rateLimiter';
 
 const ROUNDS = env.NODE_ENV === 'test' ? 4 : 11;
 export interface PublicUser { id: string; email: string; name: string; role: Role }
@@ -38,12 +38,18 @@ export async function signup(input: { email: string; password: string; name: str
 
 const DUMMY_HASH = bcrypt.hashSync('timing-equaliser', ROUNDS);
 
+const LOGIN_FAILURES = { limit: 10, windowMs: 15 * 60_000 };
+
 export async function login(email: string, password: string, ip: string) {
+  // Once a client has failed too often for this email, it is refused before the password is
+  // checked, so further guesses (even a right one) tell it nothing. Other clients are unaffected.
+  const key = `login:${ip}:${email}`;
+  if (await isLimited(key, LOGIN_FAILURES.limit, LOGIN_FAILURES.windowMs)) throw tooMany('Too many failed attempts. Try again later.', LOGIN_FAILURES.windowMs);
   const user = await prisma.user.findUnique({ where: { email } });
   // Compare even when the account is unknown so timing does not reveal which emails exist.
   const ok = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
   if (!user || !ok) {
-    const limit = await hit(`login:${ip}:${email}`, 10, 15 * 60_000);
+    const limit = await hit(key, LOGIN_FAILURES.limit, LOGIN_FAILURES.windowMs);
     if (!limit.allowed) throw tooMany('Too many failed attempts. Try again later.', limit.retryAfterMs);
     throw new AppError(401, 'INVALID_CREDENTIALS', 'Incorrect email or password.');
   }

@@ -10,6 +10,8 @@ import { prisma } from '../utils/prisma';
 
 const joinPayload = z.object({ matchId: z.string().min(1).max(64), since: z.number().int().min(0).nullish(), viewerId: z.string().regex(/^[\w-]{8,64}$/).nullish() });
 type Ack = (r: { ok: boolean; error?: string; lastSeq?: number }) => void;
+/** Joins allowed per connection in a window: each one reads the database, so a flood is refused before that. */
+const JOINS = { limit: 20, windowMs: 10_000 };
 
 export function attachSocketGateway(server: HttpServer) {
   const io = new Server(server, { cors: { origin: allowedOrigins }, maxHttpBufferSize: 10_000, destroyUpgrade: false });
@@ -28,9 +30,14 @@ export function attachSocketGateway(server: HttpServer) {
   io.on('connection', (socket) => {
     let current: Subscription | null = null;
     let joins = 0;
+    let recent: number[] = [];
 
     socket.on('match:join', async (payload: unknown, ack?: Ack) => {
       const reply: Ack = typeof ack === 'function' ? ack : () => {};
+      const now = Date.now();
+      recent = recent.filter((t) => t > now - JOINS.windowMs);
+      if (recent.length >= JOINS.limit) return reply({ ok: false, error: 'RATE_LIMITED' });
+      recent.push(now);
       const parsed = joinPayload.safeParse(payload);
       if (!parsed.success) return reply({ ok: false, error: 'INVALID_PAYLOAD' });
       const { matchId, since, viewerId } = parsed.data;

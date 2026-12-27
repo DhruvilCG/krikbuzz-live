@@ -44,3 +44,16 @@ export async function hit(key: string, limit: number, windowMs: number): Promise
   }
   return inMemory(key, limit, windowMs);
 }
+
+/** Whether `key` has already used its `limit` in the window, without counting this call. */
+export async function isLimited(key: string, limit: number, windowMs: number): Promise<boolean> {
+  if (redis) {
+    try {
+      await redis.zremrangebyscore(`rl:${key}`, '-inf', Date.now() - windowMs);
+      return (await redis.zcard(`rl:${key}`)) >= limit;
+    } catch (err) {
+      logger.warn({ err }, 'redis limiter unavailable; using in-process window');
+    }
+  }
+  return (windows.get(key) ?? []).filter((t) => t > Date.now() - windowMs).length >= limit;
+}

@@ -22,6 +22,9 @@ services:
         value: "true"
       - key: SIMULATOR
         value: "true"
+      # Render's proxy is one hop in front of the app: trust it, so each visitor has their own IP for rate limits.
+      - key: TRUST_PROXY
+        value: "1"
       # Optional: set AI_PROVIDERS to "gemini" and add GEMINI_API_KEY for real AI moderation, commentary and answers.
       - key: AI_PROVIDERS
         value: none
