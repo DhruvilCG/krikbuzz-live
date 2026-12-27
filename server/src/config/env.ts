@@ -68,4 +68,5 @@ if (!parsed.success) {
 }
 export const env = parsed.data;
 export const isProd = env.NODE_ENV === 'production';
-export const allowedOrigins = env.CLIENT_URL.split(',').map((s) => s.trim().replace(/\/$/, ''));
+// Hosts such as Render announce the site's own address; it is always allowed alongside CLIENT_URL.
+export const allowedOrigins = [env.CLIENT_URL, process.env.RENDER_EXTERNAL_URL ?? ''].join(',').split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean);
