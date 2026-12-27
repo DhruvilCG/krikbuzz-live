@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { LogOut, Menu, Settings2, UserRound, WifiOff, X } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Notifications } from '../components/Notifications';
+import { WelcomeTour } from '../components/WelcomeTour';
 import { IconButton, LinkButton, Logo } from '../components/ui';
 import { freshness } from '../services/api';
 import { useAuth } from '../store/auth';
@@ -57,6 +58,7 @@ export function AppLayout() {
         {online && expired && !user && <p role="status" className="bg-raised px-4 py-1.5 text-center text-sm">Your session ended. <Link className="font-semibold text-lime underline" to={`/login?next=${encodeURIComponent(pathname)}`}>Sign in again</Link></p>}
       </header>
       <motion.main id="main" tabIndex={-1} key={pathname} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="flex-1 outline-none"><Outlet /></motion.main>
+      <WelcomeTour />
       <footer className="mt-16 border-t border-line">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-start justify-between gap-8 px-4 py-10 sm:px-6">
           <div className="max-w-sm"><Logo /><p className="mt-3 text-sm text-dim">Every match, team and player here is fictional and simulated. Krikbuzz Live does not show real fixtures.</p></div>

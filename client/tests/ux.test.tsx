@@ -367,6 +367,82 @@ describe('sign-in form', () => {
   });
 });
 
+describe('welcome tour on first sign-in', () => {
+  const Tour = async () => (await import('../src/components/WelcomeTour')).WelcomeTour;
+  const title = (host: HTMLElement) => host.querySelector('#tour-title')?.textContent ?? null;
+  beforeEach(() => localStorage.clear());
+  it('not shown when signed out; shown the first time someone signs in, with plain steps, Back and Next', async () => {
+    const WelcomeTour = await Tour();
+    const host = await mount(<MemoryRouter><WelcomeTour /></MemoryRouter>);
+    expect(title(host)).toBeNull();
+    await signIn();
+    expect(host.querySelector('[role="dialog"]')!.getAttribute('aria-modal')).toBe('true');
+    expect(title(host)).toBe('Welcome to Krikbuzz Live');
+    expect(host.textContent).toContain('Step 1 of 5');
+    expect(document.activeElement?.textContent).toBe('Skip');
+    await click(button(host, 'Next')!);
+    expect(title(host)).toBe('Watch a match');
+    await click(button(host, 'Back')!);
+    expect(title(host)).toBe('Welcome to Krikbuzz Live');
+    for (let i = 0; i < 4; i++) await click(button(host, 'Next')!);
+    expect(host.textContent).toContain('Step 5 of 5');
+    expect(button(host, 'Next')).toBeUndefined();
+    expect(host.querySelector('a[href="/matches?show=live"]')!.textContent).toContain('Start watching');
+  });
+  it('Skip ends it for good on this device; it does not come back on the next sign-in', async () => {
+    const WelcomeTour = await Tour();
+    const host = await mount(<MemoryRouter><WelcomeTour /></MemoryRouter>);
+    await signIn();
+    await click(button(host, 'Skip')!);
+    expect(title(host)).toBeNull();
+    await act(async () => useAuth.getState().logout());
+    await signIn();
+    expect(title(host)).toBeNull();
+  });
+  it('Escape skips it; a different account still gets its own first tour', async () => {
+    const WelcomeTour = await Tour();
+    const host = await mount(<MemoryRouter><WelcomeTour /></MemoryRouter>);
+    await signIn();
+    await press(document, 'Escape');
+    expect(title(host)).toBeNull();
+    await act(async () => useAuth.getState().logout());
+    await signIn({ ...fan, id: 'someone-else' });
+    expect(title(host)).toBe('Welcome to Krikbuzz Live');
+  });
+  it('admins get one more step, about the control room', async () => {
+    const WelcomeTour = await Tour();
+    const host = await mount(<MemoryRouter><WelcomeTour /></MemoryRouter>);
+    await signIn({ ...fan, id: 'admin-1', role: 'ADMIN' as never });
+    expect(host.textContent).toContain('Step 1 of 6');
+    for (let i = 0; i < 5; i++) await click(button(host, 'Next')!);
+    expect(title(host)).toBe('You are an admin');
+  });
+});
+
+describe('demo accounts on the sign-in page', () => {
+  it('demo mode: both logins are listed with their details, and one click signs in as the admin', async () => {
+    const AuthPage = (await import('../src/pages/AuthPage')).default;
+    on('GET', /\/api\/config$/, () => ({ ai: null, tts: 'browser', vapidPublicKey: null, demo: true }));
+    on('POST', /\/api\/auth\/login$/, (_u, init) => { const b = JSON.parse(String(init.body)); return { token: 't', user: { id: 'a', email: b.email, name: 'Demo Admin', role: 'ADMIN' } }; });
+    const host = await mount(<MemoryRouter><AuthPage mode="login" /></MemoryRouter>);
+    await until(() => !!host.querySelector('#demo-title'));
+    const box = host.querySelector('section[aria-labelledby="demo-title"]')!;
+    for (const t of ['Demo Fan', 'demo.fan@example.com', 'DemoFan2026', 'Demo Admin', 'demo.admin@example.com', 'DemoAdmin2026']) expect(box.textContent).toContain(t);
+    await click(button(box, 'Sign in as admin')!);
+    await until(() => useAuth.getState().user !== null);
+    expect(calls.find((c) => c.method === 'POST')!.body).toEqual({ email: 'demo.admin@example.com', password: 'DemoAdmin2026' });
+    expect(useAuth.getState().user!.role).toBe('ADMIN');
+  });
+  it('not in demo mode (or the config cannot be read): no demo logins are shown', async () => {
+    const AuthPage = (await import('../src/pages/AuthPage')).default;
+    on('GET', /\/api\/config$/, () => ({ ai: null, tts: 'browser', vapidPublicKey: null, demo: false }));
+    const host = await mount(<MemoryRouter><AuthPage mode="login" /></MemoryRouter>);
+    await wait(50);
+    expect(host.querySelector('#demo-title')).toBeNull();
+    expect(host.textContent).not.toContain('DemoAdmin2026');
+  });
+});
+
 describe('role-based routes (the real App)', () => {
   const app = async (path: string) => {
     window.history.pushState({}, '', path);

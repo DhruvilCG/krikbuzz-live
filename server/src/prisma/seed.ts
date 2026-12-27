@@ -14,6 +14,8 @@ import { loadLiveMatch, playDelivery } from '../services/simulator/deliveryServi
 import { prisma } from '../utils/prisma';
 import { redis } from '../utils/redis';
 import { eventBus } from '../services/realtime/eventBus';
+import { DEMO_ACCOUNTS } from '@krikbuzz/shared';
+import { env } from '../config/env';
 import { CAPTAINS, ROLES, TEAMS } from './seedData';
 
 export async function seedTeams() {
@@ -49,6 +51,25 @@ export async function seedAdmin(email: string | undefined, password: string | un
   console.log(`Admin account ready: ${e}`);
 }
 
+/**
+ * The shared demo logins (demo mode only). Each start puts them back as published: right role,
+ * name and password, so testers are never locked out. Sessions are left alone when nothing changed.
+ */
+export async function seedDemoAccounts() {
+  for (const a of DEMO_ACCOUNTS) {
+    const existing = await prisma.user.findUnique({ where: { email: a.email } });
+    if (!existing) {
+      await prisma.user.create({ data: { email: a.email, name: a.name, role: a.role, passwordHash: await hashPassword(a.password) } });
+    } else {
+      const samePassword = await bcrypt.compare(a.password, existing.passwordHash);
+      if (!samePassword || existing.role !== a.role || existing.name !== a.name) {
+        await prisma.user.update({ where: { id: existing.id }, data: { role: a.role, name: a.name, ...(samePassword ? {} : { passwordHash: await hashPassword(a.password), tokenVersion: { increment: 1 } }) } });
+      }
+    }
+    console.log(`Demo account ready: ${a.email} (${a.role})`);
+  }
+}
+
 /** Plays a full match at database speed. */
 export async function playToCompletion(matchId: string, startedAt: Date) {
   await ensureToss(matchId);
@@ -72,6 +93,7 @@ export async function playToCompletion(matchId: string, startedAt: Date) {
 async function main() {
   await seedTeams();
   await seedAdmin(process.env.ADMIN_EMAIL, process.env.ADMIN_PASSWORD);
+  if (env.DEMO_MODE) await seedDemoAccounts();
   if ((await prisma.match.count()) === 0) {
     const team = async (short: string) => (await prisma.team.findUniqueOrThrow({ where: { short } })).id;
     const results: [string, string, number, number][] = [['CHE', 'KOL', 20, 26], ['HYD', 'MUM', 7, 3]];

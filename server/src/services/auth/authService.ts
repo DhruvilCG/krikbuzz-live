@@ -1,6 +1,6 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import type { Role } from '@krikbuzz/shared';
+import { isDemoAccount, type Role } from '@krikbuzz/shared';
 import { env } from '../../config/env';
 import { AppError, badRequest, conflict, tooMany, unauthorized } from '../../utils/errors';
 import { isUniqueViolation, prisma } from '../../utils/prisma';
@@ -64,7 +64,15 @@ export async function authenticate(token: string): Promise<PublicUser> {
   return publicUser(user);
 }
 
+/** The shared demo logins stay usable for every tester: their profile and sessions cannot be changed. */
+async function refuseDemo(id: string) {
+  if (!env.DEMO_MODE) return;
+  const user = await prisma.user.findUnique({ where: { id }, select: { email: true } });
+  if (user && isDemoAccount(user.email)) throw new AppError(403, 'DEMO_ACCOUNT', 'This is a shared demo account, so its name, password and sessions cannot be changed. Create your own account to try that.');
+}
+
 export async function updateProfile(id: string, input: { name?: string; currentPassword?: string; newPassword?: string }) {
+  await refuseDemo(id);
   const data: { name?: string; passwordHash?: string; tokenVersion?: { increment: number } } = {};
   if (input.name) data.name = input.name;
   if (input.newPassword) {
@@ -79,6 +87,7 @@ export async function updateProfile(id: string, input: { name?: string; currentP
 
 /** Signs out every device: tokens issued before now stop working. Returns a fresh one for this device. */
 export async function signOutEverywhere(id: string) {
+  await refuseDemo(id);
   const user = await prisma.user.update({ where: { id }, data: { tokenVersion: { increment: 1 } } });
   return { token: sign(user), user: publicUser(user) };
 }
