@@ -1,6 +1,6 @@
-# Render blueprint: one Docker web service (API, both real-time transports, the simulator and the web app)
-# and a free PostgreSQL database. New > Blueprint on render.com, pick this repository, then fill in the
-# values marked "sync: false" when asked.
+# Render blueprint: one Docker web service (API, both real-time transports, the simulator and the web app).
+# The PostgreSQL database is external (for example a free Neon database): paste its connection string as
+# DATABASE_URL when Render asks, with the other values marked "sync: false".
 services:
   - type: web
     name: krikbuzz-live
@@ -11,9 +11,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: DATABASE_URL
-        fromDatabase:
-          name: krikbuzz-db
-          property: connectionString
+        sync: false
       - key: JWT_SECRET
         generateValue: true
       - key: ADMIN_EMAIL
@@ -30,8 +28,3 @@ services:
       - key: GEMINI_API_KEY
         sync: false
 
-databases:
-  - name: krikbuzz-db
-    plan: free
-    databaseName: krikbuzz
-    user: krikbuzz
