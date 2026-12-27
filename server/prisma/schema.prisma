@@ -1,0 +1,364 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  FAN
+  ADMIN
+}
+
+enum MatchStatus {
+  UPCOMING
+  LIVE
+  PAUSED
+  COMPLETED
+  ABANDONED
+}
+
+enum PlayerRole {
+  BATTER
+  BOWLER
+  ALL_ROUNDER
+  WICKET_KEEPER
+}
+
+enum Hand {
+  RIGHT
+  LEFT
+}
+
+enum ExtraType {
+  WIDE
+  NO_BALL
+  BYE
+  LEG_BYE
+}
+
+enum WicketType {
+  BOWLED
+  CAUGHT
+  LBW
+  RUN_OUT
+  STUMPED
+}
+
+model User {
+  id                  String             @id @default(cuid())
+  email               String             @unique
+  name                String
+  passwordHash        String
+  role                Role               @default(FAN)
+  /// Bumped on password change so older JWTs stop working.
+  tokenVersion        Int                @default(0)
+  notificationsReadAt DateTime           @default(now())
+  /// Which alert kinds this fan wants; null means the defaults.
+  notifyPrefs         Json?
+  follows             Follow[]
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  predictions         Prediction[]
+  chatMessages        ChatMessage[]
+  pushSubscriptions   PushSubscription[]
+}
+
+model Team {
+  id        String         @id @default(cuid())
+  name      String         @unique
+  short     String         @unique
+  city      String
+  primary   String
+  secondary String
+  players   Player[]
+  homeFor   Match[]        @relation("home")
+  awayFor   Match[]        @relation("away")
+  batted    MatchInnings[] @relation("batting")
+  bowled    MatchInnings[] @relation("bowling")
+}
+
+model Player {
+  id           String             @id @default(cuid())
+  teamId       String
+  team         Team               @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  name         String
+  role         PlayerRole
+  hand         Hand               @default(RIGHT)
+  bowlingStyle String?
+  battingOrder Int
+  isCaptain    Boolean            @default(false)
+  /// Simulation weights (0-100). Fictional tuning values, not real statistics.
+  battingSkill Int
+  bowlingSkill Int
+  ballsFaced   Ball[]             @relation("striker")
+  ballsAtOther Ball[]             @relation("nonStriker")
+  ballsBowled  Ball[]             @relation("bowler")
+  dismissals   Ball[]             @relation("dismissed")
+  fielding     Ball[]             @relation("fielder")
+  matchStats   PlayerMatchStats[]
+
+  @@unique([teamId, battingOrder])
+}
+
+model Match {
+  id              String             @id @default(cuid())
+  title           String
+  venue           String
+  status          MatchStatus        @default(UPCOMING)
+  isDemo          Boolean            @default(false)
+  /// The finished match this one is a rematch of. Unique: a match has at most one rematch.
+  rematchOfId     String?            @unique
+  rematchOf       Match?             @relation("Rematch", fields: [rematchOfId], references: [id], onDelete: SetNull)
+  rematch         Match?             @relation("Rematch")
+  homeTeamId      String
+  homeTeam        Team               @relation("home", fields: [homeTeamId], references: [id])
+  awayTeamId      String
+  awayTeam        Team               @relation("away", fields: [awayTeamId], references: [id])
+  oversLimit      Int                @default(20)
+  intervalMs      Int                @default(3000)
+  /// Simulation style preset: BALANCED, BATTING or BOWLING.
+  preset          String             @default("BALANCED")
+  /// (seed, seq) fully determines each delivery's random draw.
+  seed            Int
+  tossWinnerId    String?
+  tossDecision    String?
+  scheduledAt     DateTime
+  startedAt       DateTime?
+  completedAt     DateTime?
+  result          String?
+  winnerTeamId    String?
+  tossCall        String?
+  playerOfMatchId String?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  state           MatchState?
+  innings         MatchInnings[]
+  balls           Ball[]
+  predictions     Prediction[]
+  chatMessages    ChatMessage[]
+  commentary      Commentary[]
+  notifications   Notification[]
+  /// Set once the deliveries have been moved into MatchArchive.
+  archivedAt      DateTime?
+  archive         MatchArchive?
+  playerStats     PlayerMatchStats[]
+
+  @@index([status, scheduledAt])
+  @@index([archivedAt, completedAt])
+}
+
+/// One hot row per match. Locked FOR UPDATE by every delivery and FOR SHARE by every
+/// prediction, which is what makes the over lock race-free.
+model MatchState {
+  matchId        String    @id
+  match          Match     @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  lastSeq        Int       @default(0)
+  /// Most recent over that has started. Predictions for it and earlier are locked.
+  startedInnings Int       @default(1)
+  startedOver    Int       @default(0)
+  /// LiveState after the last ball.
+  live           Json?
+  /// Broadcast phase: PRE, LINEUPS_HOME ... PLAY, INNINGS_BREAK, RESULT.
+  phase          String    @default("PRE")
+  phaseEndsAt    DateTime?
+  phaseData      Json?
+  /// Simulator lease: at most one process drives a match.
+  runnerId       String?
+  leaseUntil     DateTime?
+  updatedAt      DateTime  @updatedAt
+}
+
+model MatchInnings {
+  id            String    @id @default(cuid())
+  matchId       String
+  match         Match     @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  number        Int
+  battingTeamId String
+  battingTeam   Team      @relation("batting", fields: [battingTeamId], references: [id])
+  bowlingTeamId String
+  bowlingTeam   Team      @relation("bowling", fields: [bowlingTeamId], references: [id])
+  target        Int?
+  runs          Int       @default(0)
+  wickets       Int       @default(0)
+  legalBalls    Int       @default(0)
+  completed     Boolean   @default(false)
+  summary       String?
+  summarySource String?
+  createdAt     DateTime  @default(now())
+  completedAt   DateTime?
+
+  @@unique([matchId, number])
+}
+
+model Ball {
+  id            String      @id @default(cuid())
+  matchId       String
+  match         Match       @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  seq           Int
+  innings       Int
+  over          Int
+  ball          Int
+  strikerId     String
+  striker       Player      @relation("striker", fields: [strikerId], references: [id])
+  nonStrikerId  String
+  nonStriker    Player      @relation("nonStriker", fields: [nonStrikerId], references: [id])
+  bowlerId      String
+  bowler        Player      @relation("bowler", fields: [bowlerId], references: [id])
+  batterRuns    Int
+  extras        Int
+  extraType     ExtraType?
+  totalRuns     Int
+  runsRun       Int
+  isLegal       Boolean
+  isWicket      Boolean
+  wicketType    WicketType?
+  dismissedId   String?
+  dismissed     Player?     @relation("dismissed", fields: [dismissedId], references: [id])
+  fielderId     String?
+  /// Run-outs only: whether the batters had crossed when the wicket was broken (Law 18.12.1 decides the ends).
+  /// Null on deliveries stored before this was recorded; those replay as crossed, as they were scored then.
+  runOutCrossed Boolean?
+  fielder       Player?     @relation("fielder", fields: [fielderId], references: [id])
+  isFreeHit     Boolean     @default(false)
+  deliveryType  String
+  shotType      String
+  trajectory    Json
+  animation     String
+  /// LiveState after this ball: lets a reconnecting client restore without recomputing.
+  stateAfter    Json
+  createdAt     DateTime    @default(now())
+  commentary    Commentary?
+
+  @@unique([matchId, seq])
+  @@index([matchId, innings, over])
+  @@index([strikerId])
+  @@index([bowlerId])
+}
+
+/// A finished match in one compressed row: every delivery and its commentary, unabridged.
+model MatchArchive {
+  matchId   String   @id
+  match     Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  ballCount Int
+  /// Brotli-compressed JSON: { balls, commentary }.
+  payload   Bytes
+  createdAt DateTime @default(now())
+}
+
+/// Per-match totals of archived matches, so player profiles never need the archive.
+model PlayerMatchStats {
+  matchId  String
+  match    Match  @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  playerId String
+  player   Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  runs     Int
+  faced    Int
+  fours    Int
+  sixes    Int
+  outs     Int
+  bowled   Int
+  conceded Int
+  wickets  Int
+  catches  Int
+
+  @@id([matchId, playerId])
+  @@index([playerId])
+}
+
+model Commentary {
+  id        String   @id @default(cuid())
+  matchId   String
+  match     Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  ballId    String   @unique
+  ball      Ball     @relation(fields: [ballId], references: [id], onDelete: Cascade)
+  seq       Int
+  text      String
+  source    String
+  /// Who speaks each line, and fan questions answered on air.
+  extra     Json?
+  createdAt DateTime @default(now())
+
+  @@unique([matchId, seq])
+}
+
+model Prediction {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  matchId   String
+  match     Match            @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  innings   Int
+  over      Int
+  bucket    String
+  createdAt DateTime         @default(now())
+  score     PredictionScore?
+
+  @@unique([userId, matchId, innings, over])
+  @@index([matchId, innings, over])
+}
+
+/// Written once, when the over completes. The unique key makes settlement idempotent.
+model PredictionScore {
+  id           String     @id @default(cuid())
+  predictionId String     @unique
+  prediction   Prediction @relation(fields: [predictionId], references: [id], onDelete: Cascade)
+  points       Int
+  actualRuns   Int
+  createdAt    DateTime   @default(now())
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  matchId   String
+  match     Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  text      String
+  createdAt DateTime @default(now())
+
+  @@index([matchId, createdAt])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  matchId   String?
+  match     Match?   @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  kind      String
+  title     String
+  body      String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+}
+
+/// A fan following a match (all of its alerts) or a team (its big moments).
+model Follow {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String
+  targetId  String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, kind, targetId])
+  @@index([kind, targetId])
+}
+
+/// Server-generated settings that must survive restarts (e.g. VAPID keys).
+model AppSetting {
+  key   String @id
+  value String
+}

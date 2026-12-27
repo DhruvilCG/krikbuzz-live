@@ -1,0 +1,39 @@
+# Whole stack:       docker compose --profile app up --build
+# Only the database: docker compose up -d db     (then DATABASE_URL uses port 5545, see README)
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: krikbuzz
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-krikbuzz}
+      POSTGRES_DB: krikbuzz
+    ports: ["127.0.0.1:5545:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U krikbuzz"]
+      interval: 5s
+      retries: 12
+
+  redis:
+    image: redis:7-alpine
+    profiles: [app, redis]
+    ports: ["127.0.0.1:6379:6379"]
+
+  app:
+    build: .
+    profiles: [app]
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_started }
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      SERVER_PORT: "4100"
+      DATABASE_URL: postgresql://krikbuzz:${POSTGRES_PASSWORD:-krikbuzz}@db:5432/krikbuzz
+      REDIS_URL: redis://redis:6379
+      CLIENT_URL: http://localhost:4100
+    ports: ["4100:4100"]
+    stop_grace_period: 15s
+
+volumes:
+  pgdata:
