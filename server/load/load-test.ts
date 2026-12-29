@@ -2,7 +2,10 @@
  * Load test against a running server. No extra tooling needed.
  *   npm run load                          50 viewers for 30 s on the current live match
  *   npm run load -- --clients 200 --seconds 40 --url http://localhost:4100
+ * Options: --transport io|ws|both (default both), --rest off (no REST polling), --churn off (no
+ * forced reconnects), --match <id> (default: the first live match), --out <file> (write the JSON report).
  */
+import { writeFileSync } from 'node:fs';
 import { io } from 'socket.io-client';
 import WebSocket from 'ws';
 
@@ -10,11 +13,16 @@ const arg = (name: string, fallback: string) => { const i = process.argv.indexOf
 const URL_ = arg('url', 'http://localhost:4100');
 const CLIENTS = Number(arg('clients', '50'));
 const SECONDS = Number(arg('seconds', '30'));
+const TRANSPORT = arg('transport', 'both');
+const REST = arg('rest', 'on') !== 'off';
+const CHURN = arg('churn', 'on') !== 'off';
+const OUT = arg('out', '');
 const pct = (xs: number[], p: number) => (xs.length ? [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(xs.length * p))] : NaN);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const { matches } = (await (await fetch(`${URL_}/api/matches`)).json()) as { matches: { id: string; status: string; lastSeq: number }[] };
-const match = matches.find((m) => m.status === 'LIVE');
+const wanted = arg('match', '');
+const match = wanted ? matches.find((m) => m.id === wanted) : matches.find((m) => m.status === 'LIVE');
 if (!match) throw new Error('No live match. Start one first.');
 
 const latency: number[] = [];
@@ -54,7 +62,7 @@ class Viewer {
   close() { this.stop(); }
 }
 
-const viewers = Array.from({ length: CLIENTS }, (_, i) => new Viewer(i % 2 ? 'ws' : 'io'));
+const viewers = Array.from({ length: CLIENTS }, (_, i) => new Viewer(TRANSPORT === 'ws' ? 'ws' : TRANSPORT === 'io' ? 'io' : i % 2 ? 'ws' : 'io'));
 await Promise.all(viewers.map((v) => v.connect()));
 const end = Date.now() + SECONDS * 1000;
 
@@ -62,7 +70,7 @@ const end = Date.now() + SECONDS * 1000;
 const rest: Record<string, number[]> = {};
 let restErrors = 0;
 const paths = ['/api/matches', `/api/matches/${match.id}`, `/api/matches/${match.id}/balls`, `/api/matches/${match.id}/scorecard`, `/api/matches/${match.id}/leaderboard`];
-const traffic = Promise.all(viewers.map(async (_v, i) => {
+const traffic = !REST ? sleep(SECONDS * 1000) : Promise.all(viewers.map(async (_v, i) => {
   await sleep((i / CLIENTS) * 2000);
   for (let k = i; Date.now() < end; k++) {
     const path = paths[k % paths.length];
@@ -76,6 +84,7 @@ const traffic = Promise.all(viewers.map(async (_v, i) => {
 
 // A fifth of the viewers lose their connection mid-match and come back with their last seq.
 const churn = (async () => {
+  if (!CHURN) return;
   await sleep(SECONDS * 300);
   const some = viewers.filter((_, i) => i % 5 === 0);
   some.forEach((v) => v.disconnect());
@@ -102,6 +111,7 @@ const report = {
   restMs: Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, { n: v.length, p50: Math.round(pct(v, 0.5)), p95: Math.round(pct(v, 0.95)) }])), restErrors,
 };
 console.log(JSON.stringify(report, null, 2));
+if (OUT) writeFileSync(OUT, JSON.stringify({ transport: TRANSPORT, rest: REST, churn: CHURN, ...report }));
 const ok = !errors && !missing && !duplicate && !disorder && !restErrors && report.latencyMs.p99 < 1000 && report.deliveries.balls > 0;
 console.log(ok ? 'PASS' : 'FAIL');
 process.exit(ok ? 0 : 1);

@@ -108,7 +108,9 @@ async function main() {
   console.log('Seed complete.');
 }
 
-if (process.env.VITEST === undefined) {
+// Runs only when started as a script (tsx src/prisma/seed.ts, node dist/seed.js): importing this module has no side effects.
+const startedDirectly = /[\\/]seed\.(ts|js)$/.test(process.argv[1] ?? '');
+if (process.env.VITEST === undefined && startedDirectly) {
   let code = 0;
   try { await main(); } catch (err) { console.error(err); code = 1; } finally {
     // Every connection opened while seeding is closed, or Node would keep running and the

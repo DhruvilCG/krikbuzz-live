@@ -1,0 +1,779 @@
+{
+  "environment": {
+    "os": "Windows_NT 10.0.26300",
+    "cpu": "AMD Ryzen 5 4600H with Radeon Graphics         ",
+    "cores": 12,
+    "memoryGb": 15.4,
+    "node": "v24.12.0",
+    "postgres": "PostgreSQL 18.6",
+    "redis": "none (single instance)",
+    "serverInstances": 1,
+    "note": "Server and viewers on the same machine: no network latency; viewer processes compete for the same CPU."
+  },
+  "dataset": {
+    "seconds": 11,
+    "rows": {
+      "Match": 8,
+      "Ball": 1381,
+      "Commentary": 1381,
+      "User": 63,
+      "Prediction": 0,
+      "PredictionScore": 0,
+      "ChatMessage": 0
+    },
+    "replayMatchBalls": 469
+  },
+  "realtime": [
+    {
+      "transport": "io",
+      "clients": 1,
+      "rest": false,
+      "churn": false,
+      "viewers": 1,
+      "seconds": 8,
+      "connections": {
+        "succeeded": 1,
+        "failed": 0,
+        "forcedReconnects": 0
+      },
+      "deliveries": {
+        "balls": 8,
+        "received": 8,
+        "missing": 0,
+        "duplicate": 0,
+        "outOfOrder": 0
+      },
+      "latencyMs": {
+        "samples": 8,
+        "p50": 1,
+        "p95": 2,
+        "p99": 2,
+        "max": 2
+      },
+      "restMs": {},
+      "restErrors": 0,
+      "exitCode": 0,
+      "serverDuring": {
+        "cpuPercentOfOneCore": 5.4,
+        "eventLoopDelayMs": {
+          "p50": 16.1,
+          "p99": 27.4,
+          "max": 33.5
+        },
+        "peakRssMb": 247,
+        "peakHeapMb": 91.4
+      },
+      "viewersLeftAfterDisconnect": 0
+    },
+    {
+      "transport": "io",
+      "clients": 50,
+      "rest": false,
+      "churn": false,
+      "viewers": 50,
+      "seconds": 8,
+      "connections": {
+        "succeeded": 50,
+        "failed": 0,
+        "forcedReconnects": 0
+      },
+      "deliveries": {
+        "balls": 8,
+        "received": 400,
+        "missing": 0,
+        "duplicate": 0,
+        "outOfOrder": 0
+      },
+      "latencyMs": {
+        "samples": 400,
+        "p50": 2,
+        "p95": 4,
+        "p99": 5,
+        "max": 5
+      },
+      "restMs": {},
+      "restErrors": 0,
+      "exitCode": 0,
+      "serverDuring": {
+        "cpuPercentOfOneCore": 5.8,
+        "eventLoopDelayMs": {
+          "p50": 16.1,
+          "p99": 25.5,
+          "max": 36
+        },
+        "peakRssMb": 109.5,
+        "peakHeapMb": 35.5
+      },
+      "viewersLeftAfterDisconnect": 0
+    },
+    {
+      "transport": "ws",
+      "clients": 1,
+      "rest": false,
+      "churn": false,
+      "viewers": 1,
+      "seconds": 8,
+      "connections": {
+        "succeeded": 1,
+        "failed": 0,
+        "forcedReconnects": 0
+      },
+      "deliveries": {
+        "balls": 9,
+        "received": 9,
+        "missing": 0,
+        "duplicate": 0,
+        "outOfOrder": 0
+      },
+      "latencyMs": {
+        "samples": 9,
+        "p50": 2,
+        "p95": 4,
+        "p99": 4,
+        "max": 4
+      },
+      "restMs": {},
+      "restErrors": 0,
+      "exitCode": 0,
+      "serverDuring": {
+        "cpuPercentOfOneCore": 2.6,
+        "eventLoopDelayMs": {
+          "p50": 16.1,
+          "p99": 27.9,
+          "max": 33.6
+        },
+        "peakRssMb": 112.6,
+        "peakHeapMb": 36
+      },
+      "viewersLeftAfterDisconnect": 0
+    },
+    {
+      "transport": "ws",
+      "clients": 50,
+      "rest": false,
+      "churn": false,
+      "viewers": 50,
+      "seconds": 8,
+      "connections": {
+        "succeeded": 50,
+        "failed": 0,
+        "forcedReconnects": 0
+      },
+      "deliveries": {
+        "balls": 8,
+        "received": 400,
+        "missing": 0,
+        "duplicate": 0,
+        "outOfOrder": 0
+      },
+      "latencyMs": {
+        "samples": 400,
+        "p50": 4,
+        "p95": 5,
+        "p99": 6,
+        "max": 6
+      },
+      "restMs": {},
+      "restErrors": 0,
+      "exitCode": 0,
+      "serverDuring": {
+        "cpuPercentOfOneCore": 5,
+        "eventLoopDelayMs": {
+          "p50": 16,
+          "p99": 26.7,
+          "max": 31.3
+        },
+        "peakRssMb": 113.9,
+        "peakHeapMb": 35.6
+      },
+      "viewersLeftAfterDisconnect": 0
+    },
+    {
+      "transport": "both",
+      "clients": 50,
+      "rest": true,
+      "churn": true,
+      "viewers": 50,
+      "seconds": 12,
+      "connections": {
+        "succeeded": 60,
+        "failed": 0,
+        "forcedReconnects": 10
+      },
+      "deliveries": {
+        "balls": 14,
+        "received": 700,
+        "missing": 0,
+        "duplicate": 0,
+        "outOfOrder": 0
+      },
+      "latencyMs": {
+        "samples": 670,
+        "p50": 3,
+        "p95": 6,
+        "p99": 8,
+        "max": 9
+      },
+      "restMs": {
+        "/api/matches": {
+          "n": 60,
+          "p50": 7,
+          "p95": 10
+        },
+        "/api/matches/:id": {
+          "n": 60,
+          "p50": 8,
+          "p95": 10
+        },
+        "/api/matches/:id/balls": {
+          "n": 60,
+          "p50": 16,
+          "p95": 22
+        },
+        "/api/matches/:id/scorecard": {
+          "n": 59,
+          "p50": 6,
+          "p95": 25
+        },
+        "/api/matches/:id/leaderboard": {
+          "n": 59,
+          "p50": 5,
+          "p95": 8
+        }
+      },
+      "restErrors": 0,
+      "exitCode": 0,
+      "serverDuring": {
+        "cpuPercentOfOneCore": 21.3,
+        "eventLoopDelayMs": {
+          "p50": 16,
+          "p99": 25.4,
+          "max": 32.8
+        },
+        "peakRssMb": 141.6,
+        "peakHeapMb": 49.3
+      },
+      "viewersLeftAfterDisconnect": 0
+    }
+  ],
+  "replay": [
+    {
+      "transport": "ws",
+      "viewers": 10,
+      "balls": 469,
+      "timeToFullHistoryMs": {
+        "n": 10,
+        "p50": 503.7,
+        "p95": 535.4,
+        "p99": 535.4,
+        "max": 535.4
+      },
+      "incompleteOrOutOfOrder": 0,
+      "heapGrowthAfterMb": -0.1,
+      "serverDuring": {
+        "cpuPercentOfOneCore": 263.7,
+        "eventLoopDelayMs": {
+          "p50": 24.1,
+          "p99": 166.3,
+          "max": 166.3
+        },
+        "peakRssMb": 188.6,
+        "peakHeapMb": 60.9
+      }
+    },
+    {
+      "transport": "io",
+      "viewers": 10,
+      "balls": 469,
+      "timeToFullHistoryMs": {
+        "n": 10,
+        "p50": 601.5,
+        "p95": 672.9,
+        "p99": 672.9,
+        "max": 672.9
+      },
+      "incompleteOrOutOfOrder": 0,
+      "heapGrowthAfterMb": 0.4,
+      "serverDuring": {
+        "cpuPercentOfOneCore": 245.8,
+        "eventLoopDelayMs": {
+          "p50": 27.5,
+          "p99": 197.7,
+          "max": 197.7
+        },
+        "peakRssMb": 272.8,
+        "peakHeapMb": 70.2
+      }
+    }
+  ],
+  "api": [
+    {
+      "endpoint": "GET /api/health",
+      "concurrency": 10,
+      "requests": 1882,
+      "perSecond": 941,
+      "ms": {
+        "n": 1882,
+        "p50": 9.6,
+        "p95": 18.9,
+        "p99": 21.9,
+        "max": 24.9
+      },
+      "statuses": {
+        "200": 1882
+      },
+      "avgBytes": 15
+    },
+    {
+      "endpoint": "GET /api/ready",
+      "concurrency": 10,
+      "requests": 1665,
+      "perSecond": 833,
+      "ms": {
+        "n": 1665,
+        "p50": 10.9,
+        "p95": 20.1,
+        "p99": 31.8,
+        "max": 41
+      },
+      "statuses": {
+        "200": 1665
+      },
+      "avgBytes": 44
+    },
+    {
+      "endpoint": "GET /api/matches",
+      "concurrency": 10,
+      "requests": 443,
+      "perSecond": 222,
+      "ms": {
+        "n": 443,
+        "p50": 38.1,
+        "p95": 81.1,
+        "p99": 103,
+        "max": 189.6
+      },
+      "statuses": {
+        "200": 443
+      },
+      "avgBytes": 12353
+    },
+    {
+      "endpoint": "GET /api/matches/:id (live)",
+      "concurrency": 10,
+      "requests": 829,
+      "perSecond": 415,
+      "ms": {
+        "n": 829,
+        "p50": 22.8,
+        "p95": 34.3,
+        "p99": 46.2,
+        "max": 57.4
+      },
+      "statuses": {
+        "200": 829
+      },
+      "avgBytes": 5965
+    },
+    {
+      "endpoint": "GET /api/matches/:id/balls (600 balls)",
+      "concurrency": 10,
+      "requests": 50,
+      "perSecond": 25,
+      "ms": {
+        "n": 50,
+        "p50": 410,
+        "p95": 507.5,
+        "p99": 538.7,
+        "max": 538.7
+      },
+      "statuses": {
+        "200": 50
+      },
+      "avgBytes": 855802
+    },
+    {
+      "endpoint": "GET /api/matches/:id/balls?since (live, last 5)",
+      "concurrency": 10,
+      "requests": 665,
+      "perSecond": 333,
+      "ms": {
+        "n": 665,
+        "p50": 28.8,
+        "p95": 43,
+        "p99": 48.2,
+        "max": 53.4
+      },
+      "statuses": {
+        "200": 665
+      },
+      "avgBytes": 9151
+    },
+    {
+      "endpoint": "GET /api/matches/:id/scorecard (600 balls)",
+      "concurrency": 10,
+      "requests": 729,
+      "perSecond": 365,
+      "ms": {
+        "n": 729,
+        "p50": 25.9,
+        "p95": 40.1,
+        "p99": 49.2,
+        "max": 57.4
+      },
+      "statuses": {
+        "200": 729
+      },
+      "avgBytes": 59482
+    },
+    {
+      "endpoint": "GET /api/matches/:id/commentary (600 lines)",
+      "concurrency": 10,
+      "requests": 598,
+      "perSecond": 299,
+      "ms": {
+        "n": 598,
+        "p50": 33.1,
+        "p95": 45.5,
+        "p99": 62.3,
+        "max": 65.7
+      },
+      "statuses": {
+        "200": 598
+      },
+      "avgBytes": 63747
+    },
+    {
+      "endpoint": "GET /api/matches/:id/leaderboard (live)",
+      "concurrency": 10,
+      "requests": 976,
+      "perSecond": 488,
+      "ms": {
+        "n": 976,
+        "p50": 18.8,
+        "p95": 31,
+        "p99": 35.1,
+        "max": 39.5
+      },
+      "statuses": {
+        "200": 976
+      },
+      "avgBytes": 18
+    },
+    {
+      "endpoint": "GET /api/matches/:id/chat",
+      "concurrency": 10,
+      "requests": 1358,
+      "perSecond": 679,
+      "ms": {
+        "n": 1358,
+        "p50": 14,
+        "p95": 20.6,
+        "p99": 31.6,
+        "max": 41.5
+      },
+      "statuses": {
+        "200": 1358
+      },
+      "avgBytes": 15
+    },
+    {
+      "endpoint": "POST /api/auth/login (bcrypt)",
+      "concurrency": 10,
+      "requests": 74,
+      "perSecond": 37,
+      "ms": {
+        "n": 74,
+        "p50": 292.1,
+        "p95": 349.7,
+        "p99": 361.5,
+        "max": 361.5
+      },
+      "statuses": {
+        "200": 74
+      },
+      "avgBytes": 347
+    },
+    {
+      "endpoint": "POST /api/auth/login (wrong password)",
+      "concurrency": 10,
+      "requests": 74,
+      "perSecond": 37,
+      "ms": {
+        "n": 74,
+        "p50": 252.4,
+        "p95": 360.9,
+        "p99": 370.3,
+        "max": 370.3
+      },
+      "statuses": {
+        "401": 74
+      },
+      "avgBytes": 81
+    },
+    {
+      "endpoint": "POST /api/matches/:id/predictions",
+      "concurrency": 10,
+      "requests": 473,
+      "perSecond": 237,
+      "ms": {
+        "n": 473,
+        "p50": 40.4,
+        "p95": 63.7,
+        "p99": 68.5,
+        "max": 75.1
+      },
+      "statuses": {
+        "201": 473
+      },
+      "avgBytes": 172
+    },
+    {
+      "endpoint": "POST /api/matches/:id/chat (5 per 10 s per fan)",
+      "concurrency": 10,
+      "requests": 1001,
+      "perSecond": 501,
+      "ms": {
+        "n": 1001,
+        "p50": 19.3,
+        "p95": 26.6,
+        "p99": 31.1,
+        "max": 32.5
+      },
+      "statuses": {
+        "201": 200,
+        "429": 801
+      },
+      "avgBytes": 145
+    },
+    {
+      "endpoint": "POST /api/matches/:id/ask (data answers)",
+      "concurrency": 10,
+      "requests": 240,
+      "perSecond": 120,
+      "ms": {
+        "n": 240,
+        "p50": 74.1,
+        "p95": 146,
+        "p99": 148.7,
+        "max": 152.7
+      },
+      "statuses": {
+        "200": 240
+      },
+      "avgBytes": 115
+    },
+    {
+      "endpoint": "GET /api/matches/:id/balls (invalid since)",
+      "concurrency": 10,
+      "requests": 1977,
+      "perSecond": 989,
+      "ms": {
+        "n": 1977,
+        "p50": 9.1,
+        "p95": 17.2,
+        "p99": 21.6,
+        "max": 23.7
+      },
+      "statuses": {
+        "400": 1977
+      },
+      "avgBytes": 143
+    },
+    {
+      "endpoint": "GET /api/matches/:id (unknown)",
+      "concurrency": 10,
+      "requests": 1192,
+      "perSecond": 596,
+      "ms": {
+        "n": 1192,
+        "p50": 16.4,
+        "p95": 22.7,
+        "p99": 27.7,
+        "max": 31.2
+      },
+      "statuses": {
+        "404": 1192
+      },
+      "avgBytes": 59
+    },
+    {
+      "endpoint": "POST /chat, one fan, over the limit (429s)",
+      "concurrency": 10,
+      "requests": 1553,
+      "perSecond": 518,
+      "ms": {
+        "n": 1553,
+        "p50": 18.6,
+        "p95": 26,
+        "p99": 30.7,
+        "max": 38.6
+      },
+      "statuses": {
+        "201": 5,
+        "429": 1548
+      },
+      "avgBytes": 134
+    }
+  ],
+  "ai": {
+    "model": "stand-in: 1.5 s per request, every 5th fails",
+    "modelCalls": 2,
+    "ballsDuring": 10,
+    "ballIntervalMs": {
+      "n": 9,
+      "p50": 1020,
+      "p95": 1025,
+      "p99": 1025,
+      "max": 1025
+    },
+    "configuredIntervalMs": 1000,
+    "commentaryLagAfterBallMs": {
+      "n": 10,
+      "p50": 4,
+      "p95": 1535,
+      "p99": 1535,
+      "max": 1535
+    },
+    "commentaryInOrder": true,
+    "duplicateCommentaryRows": 0
+  },
+  "database": [
+    {
+      "query": "balls of a 600-ball match",
+      "executionMs": 0.952,
+      "usesIndex": false,
+      "seqScanOn": [
+        "Ball"
+      ]
+    },
+    {
+      "query": "live balls since (gap fill)",
+      "executionMs": 0.033,
+      "usesIndex": true,
+      "seqScanOn": []
+    },
+    {
+      "query": "commentary of a 600-ball match",
+      "executionMs": 0.369,
+      "usesIndex": false,
+      "seqScanOn": [
+        "Commentary"
+      ]
+    },
+    {
+      "query": "upcoming fixtures (list)",
+      "executionMs": 0.028,
+      "usesIndex": true,
+      "seqScanOn": []
+    },
+    {
+      "query": "results (list)",
+      "executionMs": 0.045,
+      "usesIndex": true,
+      "seqScanOn": []
+    },
+    {
+      "query": "chat history (last 60)",
+      "executionMs": 0.176,
+      "usesIndex": true,
+      "seqScanOn": []
+    },
+    {
+      "query": "leaderboard",
+      "executionMs": 1.377,
+      "usesIndex": true,
+      "seqScanOn": [
+        "User"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "state": "active",
+      "n": 1
+    },
+    {
+      "state": "idle",
+      "n": 12
+    }
+  ],
+  "frontend": [
+    {
+      "file": "three.js",
+      "kb": 921,
+      "gzipKb": 240
+    },
+    {
+      "file": "react.js",
+      "kb": 253,
+      "gzipKb": 80
+    },
+    {
+      "file": "index.js",
+      "kb": 208,
+      "gzipKb": 71
+    },
+    {
+      "file": "MatchPage.js",
+      "kb": 141,
+      "gzipKb": 46
+    },
+    {
+      "file": "index.css",
+      "kb": 50,
+      "gzipKb": 9
+    },
+    {
+      "file": "BroadcastScene.js",
+      "kb": 24,
+      "gzipKb": 9
+    },
+    {
+      "file": "AdminPage.js",
+      "kb": 10,
+      "gzipKb": 4
+    },
+    {
+      "file": "ProfilePage.js",
+      "kb": 6,
+      "gzipKb": 2
+    },
+    {
+      "file": "AuthPage.js",
+      "kb": 5,
+      "gzipKb": 2
+    },
+    {
+      "file": "TeamsPages.js",
+      "kb": 5,
+      "gzipKb": 2
+    },
+    {
+      "file": "FollowButtons.js",
+      "kb": 4,
+      "gzipKb": 2
+    },
+    {
+      "file": "MatchesPage.js",
+      "kb": 2,
+      "gzipKb": 1
+    },
+    {
+      "file": "rolldown-runtime.js",
+      "kb": 1,
+      "gzipKb": 0
+    },
+    {
+      "file": "square.js",
+      "kb": 0,
+      "gzipKb": 0
+    }
+  ],
+  "cleanup": {
+    "liveMatchLoopRunning": false,
+    "subscriptionsOpen": 0,
+    "heapAfterMb": 40.1,
+    "rssAfterMb": 415.2
+  }
+}

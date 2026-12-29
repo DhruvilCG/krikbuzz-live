@@ -4,12 +4,14 @@ Simulated T20 cricket, broadcast ball by ball in a live 3D stadium, with AI comm
 
 Every match, team and player is fictional. No real fixture is streamed.
 
+- [Architecture](ARCHITECTURE.md): components, the ball pipeline, replay, data model, trade-offs
+- [API reference](docs/API.md): every route, both realtime transports
 - [Requirement checklist](docs/COMPETITION_REQUIREMENTS_CHECKLIST.md)
 - [API contract and test results](docs/API_CONTRACT.md)
 
 ## Run it
 
-Needs Node 20.11+ and PostgreSQL 14+. No API keys and no Redis are required.
+Needs Node 20.11+ (developed on Node 24) and PostgreSQL 14+ (developed on 18). No API keys and no Redis are required.
 
 ```bash
 npm install
@@ -26,12 +28,23 @@ A match goes live a few seconds after the API starts, and another follows each r
 
 **Admin account:** `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env`. Change them and run `npm run db:seed` again to rotate. The control room is at `/admin`.
 
+**Test logins.** With `DEMO_MODE=true` (the default) the seed also creates two shared accounts, listed on the sign-in page with one-click sign-in. Their name, password and sessions cannot be changed through the app, and every start restores them.
+
+| Role | Email | Password |
+|---|---|---|
+| Fan | `demo.fan@example.com` | `DemoFan2026` |
+| Admin | `demo.admin@example.com` | `DemoAdmin2026` |
+
+They are public: set `DEMO_MODE=false` on a deployment that should not have them.
+
 | Command | Purpose |
 |---|---|
 | `npm run build` / `npm start` | Production build / start. With `NODE_ENV=production` the API also serves the web app |
-| `npm test` | Every test (needs the `krikbuzz_test` database, which `db:local` creates) |
+| `npm test` | Every test (needs the `krikbuzz_test` database, which `db:local` creates). Tests never call an AI service |
+| `TEST_REDIS_URL=redis://127.0.0.1:6379 npm test -w server` | Also runs the Redis tests (several instances, outages, recovery). Keys use a per-run prefix and are removed afterwards |
 | `npm run test:contract` | Mandatory API contract only |
-| `npm run load -- --clients 50 --seconds 30` | Load test against a running server |
+| `npm run load -- --clients 50 --seconds 30` | Load test against a running server. Options: `--transport io\|ws\|both`, `--rest off`, `--churn off`, `--match <id>`, `--out <file>` |
+| `DATABASE_URL=…/krikbuzz_bench npx tsx load/bench.ts` (in `server/`) | Full benchmark on its own database: API, realtime at 1 to 200 viewers per transport, replay, AI with a slow stand-in, query plans. `--quick`, `--only <sections>`, `--redis <url>` |
 | `npm run typecheck` | All workspaces |
 | `npm run db:local:stop` | Stop the private database |
 
@@ -107,7 +120,7 @@ client/src
 | `MODERATION_USE_AI` | `false` checks chat with the built-in filter only |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | Gemini |
 | `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_MODEL` | OpenAI-compatible |
-| `MODERATION_FALLBACK` | `local`: built-in classifier decides when the AI is down. `closed`: refuse with 503 |
+| `MODERATION_FALLBACK` | When AI moderation is configured but gives no verdict. `closed` (default): refuse the message with 503. `local`: the built-in classifier decides |
 | `TTS_PROVIDER`, `TTS_API_KEY`, `TTS_VOICE` | `local` (natural voice, no key), `browser`, `google` or `openai`. `TTS_VOICE` takes `lead,joker` |
 | `REDIS_URL` | Only for several API instances |
 | `DEMO_MODE`, `DEMO_BALL_INTERVAL_MS`, `DEMO_OVERS`, `BROADCAST_DWELL` | Demo match pacing. The default is a ball every 10 seconds, longer after big moments: about a minute an over and 50 minutes a match |
@@ -130,9 +143,11 @@ For a hosting platform, use the `Dockerfile`: it migrates, seeds idempotently, t
 
 - Serve over HTTPS. Push notifications, voice input and installation require it.
 - Allow WebSocket upgrades for `/socket.io` and `/ws`, with an idle timeout above 60 seconds.
-- Set `TRUST_PROXY` to the number of proxies in front, so that rate limits see real addresses.
+- Set `TRUST_PROXY` to the number of proxies in front (1 behind one load balancer, such as Render), so that rate limits see each visitor's own address.
 - Use `/api/ready` for readiness and allow about 15 seconds to stop.
 - For more than one instance, set `REDIS_URL`. If the client is on another origin, build it with that host proxying `/api`, `/socket.io` and `/ws`.
+
+**Render.** `render.yaml` is a blueprint for one Docker web service (free plan, `TRUST_PROXY=1`, `DEMO_MODE=true`, a generated `JWT_SECRET`). The database is external, for example a free Neon PostgreSQL: Render asks for `DATABASE_URL`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` when the blueprint is applied. Use the database's direct (not pooled) connection string. A `channel_binding` parameter in it is removed at start, because Prisma does not need it. A free Render service sleeps after 15 minutes without visitors and takes up to a minute to wake.
 
 ## Known limits
 
@@ -140,5 +155,5 @@ For a hosting platform, use the `Dockerfile`: it migrates, seeds idempotently, t
 - Below about 5 seconds a ball, most deliveries have time for only two or three camera shots.
 - Session tokens are kept in `localStorage`. A strict content security policy reduces the script-injection risk that this carries.
 - The server voice is spoken in English with a British accent. Voice questions need a browser with speech recognition, such as Chrome or Edge.
-- `npm audit` reports advisories in `effect` and `deepmerge-ts`. They are pinned by the Prisma 6 command-line tool, which reads only this project's own configuration.
+- A viewer joining with a long history builds it from the database for that viewer: 100 viewers replaying a 470-ball match at once wait about 4 seconds for it on a laptop. Live balls are pushed directly and are not delayed by this.
 - The demo plays continuously. At roughly 28 matches a day, archives add about 1 MB a day.
